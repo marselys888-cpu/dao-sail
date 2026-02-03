@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DAO SAIL - Аренда яхт</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; }
+        .hero { height: 100vh; background: linear-gradient(to bottom, #FF1493, #FFA07A); display: flex; flex-direction: column; justify-content: center; align-items: center; color: white; }
+        .hero h1 { font-size: 5rem; }
+        .container { max-width: 1200px; margin: 40px auto; padding: 20px; }
+        .tabs { display: flex; gap: 10px; margin-bottom: 30px; flex-wrap: wrap; justify-content: center; }
+        .tab { padding: 15px 25px; border: 2px solid #FF6B9D; background: white; color: #FF6B9D; border-radius: 10px; cursor: pointer; font-weight: bold; }
+        .tab.active { background: #FF6B9D; color: white; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 25px; }
+        .card { background: white; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); overflow: hidden; }
+        .card-img { height: 250px; background: linear-gradient(135deg, #FF6B9D, #FFA07A); display: flex; align-items: center; justify-content: center; font-size: 3rem; }
+        .card-body { padding: 20px; }
+        .card-title { font-size: 1.5rem; margin-bottom: 10px; }
+        .card-price { font-size: 2rem; color: #FF6B9D; font-weight: bold; margin: 15px 0; }
+        .btn { width: 100%; padding: 15px; background: linear-gradient(135deg, #FF6B9D, #FFA07A); color: white; border: none; border-radius: 10px; cursor: pointer; font-size: 1rem; font-weight: bold; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 1000; }
+        .modal.show { display: flex; align-items: center; justify-content: center; }
+        .modal-content { background: white; padding: 40px; border-radius: 20px; max-width: 500px; width: 90%; }
+        .modal h2 { color: #FF6B9D; margin-bottom: 20px; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: bold; }
+        .form-group input, .form-group select { width: 100%; padding: 10px; border: 2px solid #ddd; border-radius: 8px; }
+        .admin-btn { position: fixed; top: 20px; right: 20px; padding: 10px 20px; background: white; border: 2px solid #FF6B9D; color: #FF6B9D; border-radius: 10px; cursor: pointer; font-weight: bold; z-index: 100; }
+        .lang-selector { position: fixed; top: 20px; left: 20px; background: white; border: 2px solid #FF6B9D; border-radius: 10px; padding: 10px 15px; z-index: 100; display: flex; align-items: center; gap: 10px; }
+        .lang-selector select { border: none; background: transparent; color: #FF6B9D; font-weight: bold; cursor: pointer; font-size: 1rem; outline: none; }
+        .lang-selector select option { color: #333; }
+        .admin-panel { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: white; z-index: 2000; overflow-y: auto; padding: 40px; }
+        .admin-panel.show { display: block; }
+        .admin-header { display: flex; justify-content: space-between; border-bottom: 3px solid #FF6B9D; padding-bottom: 20px; margin-bottom: 30px; }
+        .yacht-item { background: #f9f9f9; padding: 25px; border-radius: 15px; margin-bottom: 25px; border: 2px solid #ddd; }
+        .upload-area { border: 3px dashed #FF6B9D; padding: 30px; border-radius: 15px; text-align: center; background: #FFF5F8; cursor: pointer; margin: 15px 0; }
+        .upload-area:hover { background: #FFE4F0; }
+        .media-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-top: 15px; }
+        .media-item { position: relative; height: 100px; border-radius: 8px; overflow: hidden; border: 2px solid #ddd; }
+        .media-item img, .media-item video { width: 100%; height: 100%; object-fit: cover; }
+        .delete-media { position: absolute; top: 2px; right: 2px; background: #ff4444; color: white; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 12px; }
+    </style>
+</head>
+<body>
+    <div class="lang-selector">
+        <span style="font-size: 1.3rem;">🌐</span>
+        <select id="languageSelect" onchange="changeLanguage(this.value)">
+            <option value="ru">Русский</option>
+            <option value="en">English</option>
+            <option value="tr">Türkçe</option>
+            <option value="de">Deutsch</option>
+            <option value="fr">Français</option>
+            <option value="es">Español</option>
+            <option value="ar">العربية</option>
+        </select>
+    </div>
+    
+    <button class="admin-btn" onclick="showLogin()">⚙️ Админ</button>
+
+    <div class="hero" id="heroSection">
+        <h1>DAO SAIL</h1>
+        <p style="font-size: 2rem;">Незабываемые морские приключения</p>
+    </div>
+
+    <div class="container">
+        <div style="text-align: center; margin-bottom: 50px; max-width: 800px; margin-left: auto; margin-right: auto;">
+            <h2 style="font-size: 2.5rem; margin-bottom: 15px;">Добро пожаловать в мир морских приключений</h2>
+            <p style="font-size: 1.2rem; color: #666; line-height: 1.8;">Откройте для себя безграничные горизонты Чёрного моря. Современный флот премиальных яхт и катеров, профессиональная команда и незабываемые впечатления ждут вас.</p>
+        </div>
+
+        <div id="locationSection" style="background: linear-gradient(135deg, #FF6B9D, #FFA07A); border-radius: 20px; padding: 30px; margin-bottom: 40px; box-shadow: 0 4px 20px rgba(255,20,147,0.3); color: white; text-align: center;">
+            <h3 style="font-size: 2rem; margin-bottom: 15px; display: flex; align-items: center; justify-content: center; gap: 10px;">
+                <span style="font-size: 2.5rem;">📍</span>
+                <span id="portNameDisplay">Порт Имеретинский</span>
+            </h3>
+            <p id="portAddressDisplay" style="font-size: 1.3rem; margin-bottom: 20px; font-weight: 500;">Г. Сочи ПГТ. Сириус Ул. Морской бульвар .1</p>
+            <a id="portMapLinkDisplay" href="https://yandex.ru/maps/-/CDdkjVCV" target="_blank" style="display: inline-block; background: white; color: #FF6B9D; padding: 15px 40px; border-radius: 12px; text-decoration: none; font-weight: bold; font-size: 1.1rem; transition: transform 0.2s;">
+                🗺️ Открыть на карте
+            </a>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('boats')">🚤 КАТЕРА</button>
+            <button class="tab" onclick="showTab('sailing')">⛵ ПАРУСНЫЕ ЯХТЫ</button>
+            <button class="tab" onclick="showTab('vip')">💎 VIP ЯХТЫ</button>
+            <button class="tab" onclick="showTab('jetski')">🏍️ ГИДРОЦИКЛЫ</button>
+            <button class="tab" onclick="showTab('group')">👥 ПРОГУЛКА В ГРУППЕ</button>
+            <button class="tab" onclick="showTab('reviews')">⭐ ОТЗЫВЫ</button>
+        </div>
+
+        <div id="content" class="grid"></div>
+    </div>
+
+    <div id="loginModal" class="modal">
+        <div class="modal-content">
+            <h2>Вход для администратора</h2>
+            <div class="form-group">
+                <label>Логин</label>
+                <input type="text" id="username" value="">
+            </div>
+            <div class="form-group">
+                <label>Пароль</label>
+                <input type="password" id="password" value="">
+            </div>
+            <button class="btn" onclick="login()">Войти</button>
+            <button class="btn" style="background: #ccc; margin-top: 10px;" onclick="closeModal('loginModal')">Отмена</button>
+        </div>
+    </div>
+
+    <div id="bookingModal" class="modal">
+        <div class="modal-content" id="bookingContent"></div>
+    </div>
+
+    <div id="reviewModal" class="modal">
+        <div class="modal-content" id="reviewContent"></div>
+    </div>
+
+    <div id="adminPanel" class="admin-panel"></div>
+
+    <script>
+        let yachts = [
+            { id: 1, name: 'Ice Cream', category: 'boats', price: '35 000', description: 'Стильный катер', media: [] },
+            { id: 2, name: 'Ханя', category: 'sailing', price: '40 000', description: 'Парусная яхта', media: [] },
+            { id: 3, name: 'Лилак', category: 'sailing', price: '45 000', description: 'Комфортная яхта', media: [] },
+            { id: 5, name: 'Азимут VIP', category: 'vip', price: '80 000', description: 'VIP яхта', media: [] }
+        ];
+
+        let currentTab = 'boats';
+        let isAdmin = false;
+        let adminName = 'Рафаэл';
+        let adminPhone = '89628884309';
+        let adminLogin = 'admin';
+        let adminPassword = 'admin123';
+        let portAddress = 'Г. Сочи ПГТ. Сириус Ул. Морской бульвар .1';
+        let portName = 'Порт Имеретинский';
+        let portMapLink = 'https://yandex.ru/maps/-/CDdkjVCV';
+        let telegramBotToken = '';
+        let telegramChatId = '';
+        let groupSchedule = {
+            tour: ['09:00', '10:30', '12:00', '13:30', '15:00', '16:30'],
+            fishing: ['09:00', '12:00', '15:00']
+        };
+        let currentLang = 'ru';
+        let heroBackground = 'linear-gradient(to bottom, #FF1493, #FFA07A)';
+        let reviews = [];
+
+        const translations = {
+            ru: {
+                hero_title: 'DAO SAIL',
+                hero_subtitle: 'Незабываемые морские приключения',
+                welcome_title: 'Добро пожаловать в мир морских приключений',
+                welcome_text: 'Откройте для себя безграничные горизонты Чёрного моря. Современный флот премиальных яхт и катеров, профессиональная команда и незабываемые впечатления ждут вас.',
+                boats: 'КАТЕРА',
+                sailing: 'ПАРУСНЫЕ ЯХТЫ',
+                vip: 'VIP ЯХТЫ',
+                jetski: 'ГИДРОЦИКЛЫ',
+                group: 'ПРОГУЛКА В ГРУППЕ',
+                reviews: 'ОТЗЫВЫ',
+                leave_review: 'Оставить отзыв',
+                your_rating: 'Ваша оценка',
+                review_text: 'Ваш отзыв*',
+                no_reviews: 'Пока нет отзывов. Будьте первым!',
+                review_success: '✓ Спасибо за отзыв!',
+                review_moderation: 'Ваш отзыв появится после модерации.',
+                book: 'Забронировать',
+                per_hour: '₽/час',
+                tour_title: 'ПРОГУЛКА',
+                tour_subtitle: 'Каждые 1.5 часа',
+                fishing_title: 'РЫБАЛКА',
+                fishing_subtitle: 'Каждые 3 часа',
+                booking_title: 'Бронирование',
+                name_label: 'Ваше имя*',
+                phone_label: 'Телефон*',
+                send: 'Отправить',
+                close: 'Закрыть',
+                success: '✓ Заявка отправлена!',
+                contact_title: 'С вами свяжется:',
+                name: 'Имя:',
+                phone: 'Телефон:'
+            },
+            en: {
+                hero_title: 'DAO SAIL',
+                hero_subtitle: 'Unforgettable sea adventures',
+                welcome_title: 'Welcome to the world of sea adventures',
+                welcome_text: 'Discover the endless horizons of the Black Sea. A modern fleet of premium yachts and boats, a professional team and unforgettable impressions await you.',
+                boats: 'BOATS',
+                sailing: 'SAILING YACHTS',
+                vip: 'VIP YACHTS',
+                jetski: 'JET SKIS',
+                group: 'GROUP TOUR',
+                reviews: 'REVIEWS',
+                leave_review: 'Leave a review',
+                your_rating: 'Your rating',
+                review_text: 'Your review*',
+                no_reviews: 'No reviews yet. Be the first!',
+                review_success: '✓ Thank you for your review!',
+                review_moderation: 'Your review will appear after moderation.',
+                book: 'Book now',
+                per_hour: '₽/hour',
+                tour_title: 'TOUR',
+                tour_subtitle: 'Every 1.5 hours',
+                fishing_title: 'FISHING',
+                fishing_subtitle: 'Every 3 hours',
+                booking_title: 'Booking',
+                name_label: 'Your name*',
+                phone_label: 'Phone*',
+                send: 'Send',
+                close: 'Close',
+                success: '✓ Request sent!',
+                contact_title: 'You will be contacted by:',
+                name: 'Name:',
+                phone: 'Phone:'
+            },
+            tr: {
+                hero_title: 'DAO SAIL',
+                hero_subtitle: 'Unutulmaz deniz maceraları',
+                welcome_title: 'Deniz maceralarının dünyasına hoş geldiniz',
+                welcome_text: 'Karadeniz\'in sonsuz ufuklarını keşfedin. Modern yat ve tekne filosu, profesyonel ekip ve unutulmaz anlar sizi bekliyor.',
+                boats: 'TEKNELER',
+                sailing: 'YELKENLI YATLAR',
+                vip: 'VIP YATLAR',
+                jetski: 'JET SKİLER',
+                group: 'GRUP TURU',
+                book: 'Rezervasyon yap',
+                per_hour: '₽/saat',
+                tour_title: 'TUR',
+                tour_subtitle: 'Her 1.5 saatte bir',
+                fishing_title: 'BALIKÇILIK',
+                fishing_subtitle: 'Her 3 saatte bir',
+                booking_title: 'Rezervasyon',
+                name_label: 'Adınız*',
+                phone_label: 'Telefon*',
+                send: 'Gönder',
+                close: 'Kapat',
+                success: '✓ Talep gönderildi!',
+                contact_title: 'Sizinle iletişime geçilecek:',
+                name: 'İsim:',
+                phone: 'Telefon:'
+            },
+            de: {
+                hero_title: 'DAO SAIL',
+                hero_subtitle: 'Unvergessliche Seeabenteuer',
+                welcome_title: 'Willkommen in der Welt der Seeabenteuer',
+                welcome_text: 'Entdecken Sie die endlosen Horizonte des Schwarzen Meeres. Eine moderne Flotte von Premium-Yachten und Booten, ein professionelles Team und unvergessliche Eindrücke erwarten Sie.',
+                boats: 'BOOTE',
+                sailing: 'SEGELYACHTEN',
+                vip: 'VIP YACHTEN',
+                jetski: 'JETSKIS',
+                group: 'GRUPPENTOUR',
+                book: 'Jetzt buchen',
+                per_hour: '₽/Stunde',
+                tour_title: 'TOUR',
+                tour_subtitle: 'Alle 1,5 Stunden',
+                fishing_title: 'ANGELN',
+                fishing_subtitle: 'Alle 3 Stunden',
+                booking_title: 'Buchung',
+                name_label: 'Ihr Name*',
+                phone_label: 'Telefon*',
+                send: 'Senden',
+                close: 'Schließen',
+                success: '✓ Anfrage gesendet!',
+                contact_title: 'Sie werden kontaktiert von:',
+                name: 'Name:',
+                phone: 'Telefon:'
+            },
+            fr: {
+                hero_title: 'DAO SAIL',
+                hero_subtitle: 'Aventures marines inoubliables',
+                welcome_title: 'Bienvenue dans le monde des aventures marines',
+                welcome_text: 'Découvrez les horizons infinis de la mer Noire. Une flotte moderne de yachts et bateaux premium, une équipe professionnelle et des impressions inoubliables vous attendent.',
+                boats: 'BATEAUX',
+                sailing: 'VOILIERS',
+                vip: 'YACHTS VIP',
+                jetski: 'JET SKIS',
+                group: 'TOUR DE GROUPE',
+                book: 'Réserver',
+                per_hour: '₽/heure',
+                tour_title: 'TOUR',
+                tour_subtitle: 'Toutes les 1,5 heures',
+                fishing_title: 'PÊCHE',
+                fishing_subtitle: 'Toutes les 3 heures',
+                booking_title: 'Réservation',
+                name_label: 'Votre nom*',
+                phone_label: 'Téléphone*',
+                send: 'Envoyer',
+                close: 'Fermer',
+                success: '✓ Demande envoyée!',
+                contact_title: 'Vous serez contacté par:',
+                name: 'Nom:',
+                phone: 'Téléphone:'
+            },
+            es: {
+                hero_title: 'DAO SAIL',
+                hero_subtitle: 'Aventuras marinas inolvidables',
+                welcome_title: 'Bienvenido al mundo de las aventuras marinas',
+                welcome_text: 'Descubre los horizontes infinitos del Mar Negro. Una flota moderna de yates y barcos premium, un equipo profesional e impresiones inolvidables te esperan.',
+                boats: 'BARCOS',
+                sailing: 'VELEROS',
+                vip: 'YATES VIP',
+                jetski: 'MOTOS ACUÁTICAS',
+                group: 'TOUR EN GRUPO',
+                book: 'Reservar',
+                per_hour: '₽/hora',
+                tour_title: 'TOUR',
+                tour_subtitle: 'Cada 1,5 horas',
+                fishing_title: 'PESCA',
+                fishing_subtitle: 'Cada 3 horas',
+                booking_title: 'Reserva',
+                name_label: 'Tu nombre*',
+                phone_label: 'Teléfono*',
+                send: 'Enviar',
+                close: 'Cerrar',
+                success: '✓ ¡Solicitud enviada!',
+                contact_title: 'Serás contactado por:',
+                name: 'Nombre:',
+                phone: 'Teléfono:'
+            },
+            ar: {
+                hero_title: 'DAO SAIL',
+                hero_subtitle: 'مغامرات بحرية لا تُنسى',
+                welcome_title: 'مرحباً بك في عالم المغامرات البحرية',
+                welcome_text: 'اكتشف آفاق البحر الأسود اللامتناهية. أسطول حديث من اليخوت والقوارب الفاخرة، فريق محترف وتجارب لا تُنسى في انتظارك.',
+                boats: 'القوارب',
+                sailing: 'اليخوت الشراعية',
+                vip: 'يخوت VIP',
+                jetski: 'دراجات مائية',
+                group: 'جولة جماعية',
+                book: 'احجز الآن',
+                per_hour: '₽/ساعة',
+                tour_title: 'جولة',
+                tour_subtitle: 'كل 1.5 ساعة',
+                fishing_title: 'صيد السمك',
+                fishing_subtitle: 'كل 3 ساعات',
+                booking_title: 'حجز',
+                name_label: 'اسمك*',
+                phone_label: 'الهاتف*',
+                send: 'إرسال',
+                close: 'إغلاق',
+                success: '✓ تم إرسال الطلب!',
+                contact_title: 'سيتم التواصل معك من قبل:',
+                name: 'الاسم:',
+                phone: 'الهاتف:'
+            }
+        };
+
+        function changeLanguage(lang) {
+            currentLang = lang;
+            document.documentElement.lang = lang;
+            if (lang === 'ar') {
+                document.body.style.direction = 'rtl';
+            } else {
+                document.body.style.direction = 'ltr';
+            }
+            updatePageContent();
+        }
+
+        function t(key) {
+            return translations[currentLang][key] || translations['ru'][key];
+        }
+
+        function updatePageContent() {
+            document.querySelector('.hero h1').textContent = t('hero_title');
+            document.querySelector('.hero p').textContent = t('hero_subtitle');
+            document.querySelectorAll('.container > div')[0].querySelector('h2').textContent = t('welcome_title');
+            document.querySelectorAll('.container > div')[0].querySelector('p').textContent = t('welcome_text');
+            
+            const tabs = document.querySelectorAll('.tab');
+            tabs[0].textContent = '🚤 ' + t('boats');
+            tabs[1].textContent = '⛵ ' + t('sailing');
+            tabs[2].textContent = '💎 ' + t('vip');
+            tabs[3].textContent = '🏍️ ' + t('jetski');
+            tabs[4].textContent = '👥 ' + t('group');
+            tabs[5].textContent = '⭐ ' + t('reviews');
+            
+            render();
+        }
+
+        function showTab(tab) {
+            currentTab = tab;
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            render();
+        }
+
+        function render() {
+            const content = document.getElementById('content');
+            
+            // Update hero background
+            const heroSection = document.getElementById('heroSection');
+            if (heroSection) {
+                heroSection.style.background = heroBackground;
+            }
+            
+            if (currentTab === 'group') {
+                content.innerHTML = `
+                    <div style="grid-column: 1/-1; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 30px;">
+                        <div style="background: white; padding: 30px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.1);">
+                            <h3 style="font-size: 2rem; color: #FF6B9D; text-align: center; margin-bottom: 20px;">${t('tour_title')}</h3>
+                            <p style="text-align: center; color: #666; margin-bottom: 20px;">${t('tour_subtitle')}</p>
+                            ${groupSchedule.tour.map(time => `
+                                <div style="display: flex; justify-content: space-between; padding: 15px; background: #FFF5F8; border-radius: 10px; margin-bottom: 10px;">
+                                    <span style="font-size: 1.5rem; font-weight: bold; color: #FF6B9D;">${time}</span>
+                                    <button class="btn" style="width: auto; padding: 10px 25px;" onclick="bookGroup('tour', '${time}')">${t('book')}</button>
+                                </div>
+                            `).join('')}
+                        </div>
+                        <div style="background: white; padding: 30px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.1);">
+                            <h3 style="font-size: 2rem; color: #FF6B9D; text-align: center; margin-bottom: 20px;">${t('fishing_title')}</h3>
+                            <p style="text-align: center; color: #666; margin-bottom: 20px;">${t('fishing_subtitle')}</p>
+                            ${groupSchedule.fishing.map(time => `
+                                <div style="display: flex; justify-content: space-between; padding: 15px; background: #FFF5F8; border-radius: 10px; margin-bottom: 10px;">
+                                    <span style="font-size: 1.5rem; font-weight: bold; color: #FF6B9D;">${time}</span>
+                                    <button class="btn" style="width: auto; padding: 10px 25px;" onclick="bookGroup('fishing', '${time}')">${t('book')}</button>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+            
+            if (currentTab === 'reviews') {
+                const approvedReviews = reviews.filter(r => r.approved);
+                content.innerHTML = `
+                    <div style="grid-column: 1/-1;">
+                        <div style="text-align: center; margin-bottom: 30px;">
+                            <h2 style="font-size: 2.5rem; color: #FF6B9D; margin-bottom: 10px;">⭐ ${t('reviews')}</h2>
+                            <p style="color: #666; font-size: 1.1rem;">Отзывы наших клиентов / Customer reviews</p>
+                        </div>
+                        
+                        ${approvedReviews.length > 0 ? `
+                            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 25px; margin-bottom: 30px;">
+                                ${approvedReviews.map(r => `
+                                    <div style="background: white; padding: 25px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.1);">
+                                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                                            <strong style="font-size: 1.2rem; color: #333;">${r.name}</strong>
+                                            <div style="color: #FFB800; font-size: 1.3rem;">
+                                                ${'⭐'.repeat(r.rating)}
+                                            </div>
+                                        </div>
+                                        <p style="color: #666; line-height: 1.6; margin-bottom: 10px;">${r.text}</p>
+                                        <p style="color: #999; font-size: 0.85rem;">${new Date(r.date).toLocaleDateString('ru-RU')}</p>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        ` : `
+                            <div style="text-align: center; padding: 60px 20px; background: #f9f9f9; border-radius: 15px; margin-bottom: 30px;">
+                                <div style="font-size: 4rem; margin-bottom: 15px;">⭐</div>
+                                <p style="font-size: 1.2rem; color: #999;">${t('no_reviews')}</p>
+                            </div>
+                        `}
+                    </div>
+                `;
+                return;
+            }
+            
+            const filtered = yachts.filter(y => y.category === currentTab);
+
+            content.innerHTML = filtered.map(y => {
+                const hasMedia = y.media && y.media.length > 0;
+                return `
+                <div class="card">
+                    <div class="card-img">
+                        ${hasMedia ? 
+                            (y.media[0].type === 'video' ? 
+                                `<video src="${y.media[0].url}" style="width: 100%; height: 100%; object-fit: cover;" controls></video>` : 
+                                `<img src="${y.media[0].url}" style="width: 100%; height: 100%; object-fit: cover;">`) 
+                            : '📷'}
+                    </div>
+                    <div class="card-body">
+                        <div class="card-title">${y.name}</div>
+                        <p style="color: #666; margin-bottom: 10px;">${y.description}</p>
+                        <div class="card-price">${y.price} ${t('per_hour')}</div>
+                        <button class="btn" onclick="book(${y.id})">${t('book')}</button>
+                    </div>
+                </div>
+            `}).join('');
+        }
+
+        function bookGroup(type, time) {
+            document.getElementById('bookingContent').innerHTML = `
+                <h2>${t('booking_title')}</h2>
+                <p style="font-size: 1.3rem; color: #FF6B9D; font-weight: bold; margin-bottom: 20px;">
+                    ${type === 'tour' ? t('tour_title') : t('fishing_title')} - ${time}
+                </p>
+                <div class="form-group">
+                    <label>${t('name_label')}</label>
+                    <input type="text" id="clientName">
+                </div>
+                <div class="form-group">
+                    <label>${t('phone_label')}</label>
+                    <input type="tel" id="clientPhone">
+                </div>
+                <div class="form-group" style="margin-top: 20px;">
+                    <label style="display: flex; align-items: start; gap: 10px; cursor: pointer; user-select: none;">
+                        <input type="checkbox" id="dataConsent" style="width: auto; margin-top: 4px; cursor: pointer;">
+                        <span style="font-size: 0.9rem; color: #666; line-height: 1.4;">
+                            Я согласен на обработку персональных данных в соответствии с политикой конфиденциальности / 
+                            I agree to the processing of personal data in accordance with the privacy policy
+                        </span>
+                    </label>
+                </div>
+                <button class="btn" onclick="submitBooking()">${t('send')}</button>
+                <button class="btn" style="background: #ccc; margin-top: 10px;" onclick="closeModal('bookingModal')">${t('close')}</button>
+            `;
+            document.getElementById('bookingModal').classList.add('show');
+        }
+
+        function book(id) {
+            const yacht = yachts.find(y => y.id === id);
+            document.getElementById('bookingContent').innerHTML = `
+                <h2>${t('booking_title')}</h2>
+                <p style="font-size: 1.3rem; color: #FF6B9D; font-weight: bold; margin-bottom: 20px;">
+                    ${yacht.name} — ${yacht.price} ${t('per_hour')}
+                </p>
+                <div class="form-group">
+                    <label>${t('name_label')}</label>
+                    <input type="text" id="clientName">
+                </div>
+                <div class="form-group">
+                    <label>${t('phone_label')}</label>
+                    <input type="tel" id="clientPhone">
+                </div>
+                <div class="form-group" style="margin-top: 20px;">
+                    <label style="display: flex; align-items: start; gap: 10px; cursor: pointer; user-select: none;">
+                        <input type="checkbox" id="dataConsent" style="width: auto; margin-top: 4px; cursor: pointer;">
+                        <span style="font-size: 0.9rem; color: #666; line-height: 1.4;">
+                            Я согласен на обработку персональных данных в соответствии с политикой конфиденциальности / 
+                            I agree to the processing of personal data in accordance with the privacy policy
+                        </span>
+                    </label>
+                </div>
+                <button class="btn" onclick="submitBooking()">${t('send')}</button>
+                <button class="btn" style="background: #ccc; margin-top: 10px;" onclick="closeModal('bookingModal')">${t('close')}</button>
+            `;
+            document.getElementById('bookingModal').classList.add('show');
+        }
+
+        function submitBooking() {
+            const name = document.getElementById('clientName').value;
+            const phone = document.getElementById('clientPhone').value;
+            const consent = document.getElementById('dataConsent').checked;
+            
+            if (!name || !phone) {
+                alert('Заполните все поля / Fill all fields');
+                return;
+            }
+            
+            if (!consent) {
+                alert('Необходимо дать согласие на обработку персональных данных / You must agree to the processing of personal data');
+                return;
+            }
+            
+            // Get booking details
+            const bookingInfo = document.querySelector('#bookingContent p').textContent;
+            
+            // Send to Telegram
+            sendTelegramNotification(name, phone, bookingInfo);
+            
+            document.getElementById('bookingContent').innerHTML = `
+                <div style="background: #4CAF50; color: white; padding: 15px; border-radius: 10px; margin-bottom: 15px; text-align: center;">
+                    ${t('success')}
+                </div>
+                <div style="background: #f0f0f0; padding: 20px; border-radius: 10px;">
+                    <h3 style="color: #FF6B9D; margin-bottom: 15px;">${t('contact_title')}</h3>
+                    <p><strong>${t('name')}</strong> ${adminName}</p>
+                    <p><strong>${t('phone')}</strong> ${adminPhone}</p>
+                </div>
+                <div style="background: #FFF5F8; padding: 20px; border-radius: 10px; margin-top: 15px; text-align: center;">
+                    <p style="color: #666; margin-bottom: 15px;">📝 После получения услуги вы можете оставить отзыв</p>
+                    <button class="btn" onclick="openReviewForm('${name}', '${bookingInfo}')" style="background: #FFB800;">⭐ Оставить отзыв</button>
+                </div>
+                <button class="btn" onclick="closeModal('bookingModal')" style="margin-top: 20px;">${t('close')}</button>
+            `;
+        }
+
+        function openReviewForm(clientName, bookingInfo) {
+            closeModal('bookingModal');
+            document.getElementById('reviewContent').innerHTML = `
+                <h2>⭐ ${t('leave_review')}</h2>
+                <p style="color: #666; margin-bottom: 20px;">${bookingInfo}</p>
+                
+                <div class="form-group">
+                    <label>${t('name_label')}</label>
+                    <input type="text" id="reviewName" value="${clientName}">
+                </div>
+                
+                <div class="form-group">
+                    <label>${t('your_rating')}</label>
+                    <div id="starRating" style="display: flex; gap: 10px; font-size: 2.5rem; cursor: pointer; margin-top: 10px;">
+                        <span data-rating="1" onclick="selectRating(1)">⭐</span>
+                        <span data-rating="2" onclick="selectRating(2)">⭐</span>
+                        <span data-rating="3" onclick="selectRating(3)">⭐</span>
+                        <span data-rating="4" onclick="selectRating(4)">⭐</span>
+                        <span data-rating="5" onclick="selectRating(5)">⭐</span>
+                    </div>
+                    <input type="hidden" id="reviewRating" value="5">
+                </div>
+                
+                <div class="form-group">
+                    <label>${t('review_text')}</label>
+                    <textarea id="reviewText" rows="5" style="width: 100%; padding: 10px; border: 2px solid #ddd; border-radius: 8px; font-family: Arial, sans-serif; resize: vertical;"></textarea>
+                </div>
+                
+                <button class="btn" onclick="submitReview()">${t('send')}</button>
+                <button class="btn" style="background: #ccc; margin-top: 10px;" onclick="closeModal('reviewModal')">${t('close')}</button>
+            `;
+            document.getElementById('reviewModal').classList.add('show');
+            selectRating(5); // Default 5 stars
+        }
+
+        function selectRating(rating) {
+            document.getElementById('reviewRating').value = rating;
+            const stars = document.querySelectorAll('#starRating span');
+            stars.forEach((star, index) => {
+                if (index < rating) {
+                    star.style.opacity = '1';
+                    star.style.filter = 'grayscale(0%)';
+                } else {
+                    star.style.opacity = '0.3';
+                    star.style.filter = 'grayscale(100%)';
+                }
+            });
+        }
+
+        function submitReview() {
+            const name = document.getElementById('reviewName').value;
+            const rating = parseInt(document.getElementById('reviewRating').value);
+            const text = document.getElementById('reviewText').value;
+            
+            if (!name || !text) {
+                alert('Заполните все поля / Fill all fields');
+                return;
+            }
+            
+            if (text.length < 10) {
+                alert('Отзыв должен содержать минимум 10 символов / Review must be at least 10 characters');
+                return;
+            }
+            
+            const review = {
+                id: Date.now(),
+                name: name,
+                rating: rating,
+                text: text,
+                date: new Date().toISOString(),
+                approved: false
+            };
+            
+            reviews.push(review);
+            
+            document.getElementById('reviewContent').innerHTML = `
+                <div style="background: #4CAF50; color: white; padding: 15px; border-radius: 10px; margin-bottom: 15px; text-align: center;">
+                    ${t('review_success')}
+                </div>
+                <div style="background: #f0f0f0; padding: 20px; border-radius: 10px; text-align: center;">
+                    <p style="color: #666; line-height: 1.6;">${t('review_moderation')}</p>
+                </div>
+                <button class="btn" onclick="closeModal('reviewModal')" style="margin-top: 20px;">${t('close')}</button>
+            `;
+        }
+
+        async function sendTelegramNotification(clientName, clientPhone, bookingDetails) {
+            // Check if Telegram is configured
+            if (!telegramBotToken || !telegramChatId) {
+                console.log('Telegram не настроен. Уведомление не отправлено.');
+                return;
+            }
+
+            const message = `
+🚤 *НОВОЕ БРОНИРОВАНИЕ / NEW BOOKING*
+
+👤 *Клиент / Client:* ${clientName}
+📞 *Телефон / Phone:* ${clientPhone}
+⛵ *Детали / Details:* ${bookingDetails}
+
+📅 *Дата запроса / Request date:* ${new Date().toLocaleString('ru-RU')}
+
+_Свяжитесь с клиентом для подтверждения._
+            `.trim();
+
+            const url = `https://api.telegram.org/bot${telegramBotToken}/sendMessage`;
+            
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        chat_id: telegramChatId,
+                        text: message,
+                        parse_mode: 'Markdown'
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (data.ok) {
+                    console.log('✅ Уведомление отправлено в Telegram');
+                } else {
+                    console.error('❌ Ошибка отправки в Telegram:', data.description);
+                }
+            } catch (error) {
+                console.error('❌ Ошибка при отправке в Telegram:', error);
+            }
+        }
+
+        async function testTelegram() {
+            if (!telegramBotToken || !telegramChatId) {
+                alert('❌ Заполните Bot Token и Chat ID');
+                return;
+            }
+
+            const testMessage = `
+✅ *Тест подключения успешен!*
+
+Ваш бот DAO SAIL настроен правильно.
+Теперь вы будете получать уведомления о бронированиях.
+
+🚤 Готов к работе!
+            `.trim();
+
+            const url = `https://api.telegram.org/bot${telegramBotToken}/sendMessage`;
+            
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        chat_id: telegramChatId,
+                        text: testMessage,
+                        parse_mode: 'Markdown'
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (data.ok) {
+                    alert('✅ Успешно! Проверьте Telegram - вы должны получить тестовое сообщение.');
+                } else {
+                    alert(`❌ Ошибка: ${data.description}\n\nПроверьте правильность Bot Token и Chat ID.`);
+                }
+            } catch (error) {
+                alert(`❌ Ошибка подключения: ${error.message}\n\nПроверьте интернет-соединение.`);
+            }
+        }
+
+        function showLogin() {
+            if (isAdmin) {
+                alert('Вы уже вошли как администратор / Already logged in as admin');
+            } else {
+                document.getElementById('loginModal').classList.add('show');
+            }
+        }
+
+        function login() {
+            const user = document.getElementById('username').value;
+            const pass = document.getElementById('password').value;
+            if (user === adminLogin && pass === adminPassword) {
+                isAdmin = true;
+                closeModal('loginModal');
+                showAdminPanel();
+            } else {
+                alert('Неверный логин или пароль / Invalid login or password');
+            }
+        }
+
+        function showAdminPanel() {
+            const panel = document.getElementById('adminPanel');
+            panel.innerHTML = `
+                <div class="admin-header">
+                    <h1 style="color: #FF6B9D;">Панель управления</h1>
+                    <div>
+                        <button class="btn" style="width: auto; padding: 10px 30px; background: #ff4444; margin-right: 10px;" onclick="logout()">Выйти</button>
+                        <button class="btn" style="width: auto; padding: 10px 30px; background: #ccc;" onclick="closeAdmin()">Закрыть</button>
+                    </div>
+                </div>
+                
+                <div style="background: #FFF5F8; padding: 25px; border-radius: 15px; margin-bottom: 30px;">
+                    <h3 style="color: #FF6B9D; font-size: 1.5rem; margin-bottom: 20px;">Настройки обложки (Hero)</h3>
+                    <div class="form-group">
+                        <label>Фоновое изображение обложки</label>
+                        <p style="color: #666; font-size: 0.9rem; margin-bottom: 10px;">Загрузите изображение или оставьте градиент по умолчанию</p>
+                        <div class="upload-area" onclick="document.getElementById('hero-upload').click()" style="margin-bottom: 15px;">
+                            <div style="font-size: 3rem;">🖼️</div>
+                            <p style="color: #FF6B9D; font-weight: bold; margin-top: 10px;">Нажмите для загрузки фото обложки</p>
+                            <p style="color: #999; font-size: 0.9rem; margin-top: 5px;">Рекомендуется: 1920x1080px или больше</p>
+                            <input type="file" id="hero-upload" accept="image/*" style="display: none;" onchange="uploadHeroBackground(event)">
+                        </div>
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                            <button class="btn" style="width: auto; padding: 10px 20px; background: #4CAF50;" onclick="resetHeroToGradient()">Вернуть градиент</button>
+                            <button class="btn" style="width: auto; padding: 10px 20px; background: #2196F3;" onclick="previewHero()">Предпросмотр</button>
+                        </div>
+                        <div id="heroPreview" style="margin-top: 15px; border-radius: 10px; overflow: hidden; height: 200px; background: ${heroBackground}; display: flex; align-items: center; justify-content: center; color: white;">
+                            <div style="text-align: center;">
+                                <h2 style="font-size: 3rem;">DAO SAIL</h2>
+                                <p style="font-size: 1.2rem;">Текущая обложка</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div style="background: #FFF5F8; padding: 25px; border-radius: 15px; margin-bottom: 30px;">
+                    <h3 style="color: #FF6B9D; font-size: 1.5rem; margin-bottom: 20px;">Настройки администратора</h3>
+                    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px;">
+                        <div class="form-group">
+                            <label>Имя администратора</label>
+                            <input type="text" value="${adminName}" onchange="adminName = this.value">
+                        </div>
+                        <div class="form-group">
+                            <label>Телефон администратора</label>
+                            <input type="text" value="${adminPhone}" onchange="adminPhone = this.value">
+                        </div>
+                    </div>
+                </div>
+                
+                <div style="background: #FFEBEE; padding: 25px; border-radius: 15px; margin-bottom: 30px;">
+                    <h3 style="color: #F44336; font-size: 1.5rem; margin-bottom: 15px;">🔒 Безопасность и доступ</h3>
+                    <p style="color: #666; margin-bottom: 20px; line-height: 1.6;">
+                        Измените логин и пароль для входа в админ-панель. После изменения используйте новые данные для входа.
+                    </p>
+                    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px;">
+                        <div class="form-group">
+                            <label>Логин администратора</label>
+                            <input type="text" value="${adminLogin}" onchange="adminLogin = this.value">
+                        </div>
+                        <div class="form-group">
+                            <label>Пароль администратора</label>
+                            <input type="password" value="${adminPassword}" onchange="adminPassword = this.value">
+                        </div>
+                    </div>
+                    <button class="btn" style="width: auto; padding: 10px 30px; background: #4CAF50; margin-top: 15px;" onclick="saveCredentials()">💾 Сохранить учетные данные</button>
+                </div>
+                
+                <div style="background: #FFF3E0; padding: 25px; border-radius: 15px; margin-bottom: 30px;">
+                    <h3 style="color: #FF9800; font-size: 1.5rem; margin-bottom: 15px;">📍 Настройки локации порта</h3>
+                    <p style="color: #666; margin-bottom: 20px; line-height: 1.6;">
+                        Укажите название порта, адрес и ссылку на карту (Яндекс.Карты, Google Maps или 2GIS)
+                    </p>
+                    <div class="form-group">
+                        <label>Название порта</label>
+                        <input type="text" value="${portName}" onchange="portName = this.value; updateLocation()">
+                    </div>
+                    <div class="form-group">
+                        <label>Адрес порта</label>
+                        <input type="text" value="${portAddress}" onchange="portAddress = this.value; updateLocation()">
+                    </div>
+                    <div class="form-group">
+                        <label>Ссылка на карту</label>
+                        <input type="url" value="${portMapLink}" placeholder="https://yandex.ru/maps/..." onchange="portMapLink = this.value; updateLocation()">
+                        <p style="color: #999; font-size: 0.85rem; margin-top: 5px;">
+                            💡 Как получить ссылку: откройте Яндекс.Карты → найдите порт → нажмите "Поделиться" → скопируйте ссылку
+                        </p>
+                    </div>
+                </div>
+                
+                <div style="background: #E3F2FD; padding: 25px; border-radius: 15px; margin-bottom: 30px;">
+                    <h3 style="color: #2196F3; font-size: 1.5rem; margin-bottom: 15px;">⚙️ Настройки Telegram</h3>
+                    <p style="color: #666; margin-bottom: 20px; line-height: 1.6;">
+                        Для получения уведомлений о бронировании в Telegram, создайте бота через <a href="https://t.me/BotFather" target="_blank" style="color: #2196F3;">@BotFather</a> и укажите его токен и ваш Chat ID.
+                        <br><strong>Как получить Chat ID:</strong> напишите боту <a href="https://t.me/userinfobot" target="_blank" style="color: #2196F3;">@userinfobot</a> и он покажет ваш ID.
+                    </p>
+                    <div style="display: grid; gap: 15px;">
+                        <div class="form-group">
+                            <label>Telegram Bot Token</label>
+                            <input type="text" value="${telegramBotToken}" placeholder="1234567890:ABCdefGHIjklMNOpqrsTUVwxyz" onchange="telegramBotToken = this.value">
+                        </div>
+                        <div class="form-group">
+                            <label>Telegram Chat ID</label>
+                            <input type="text" value="${telegramChatId}" placeholder="123456789" onchange="telegramChatId = this.value">
+                        </div>
+                        <button class="btn" style="width: auto; padding: 10px 30px; background: #4CAF50;" onclick="testTelegram()">Проверить подключение</button>
+                    </div>
+                </div>
+                
+                <div style="background: #E8F5FF; padding: 25px; border-radius: 15px; margin-bottom: 30px;">
+                    <h3 style="color: #2196F3; font-size: 1.5rem; margin-bottom: 20px;">Расписание групповых прогулок</h3>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 30px;">
+                        <div>
+                            <h4 style="margin-bottom: 15px;">⛵ Прогулки</h4>
+                            ${groupSchedule.tour.map((time, i) => `
+                                <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+                                    <input type="time" value="${time}" onchange="groupSchedule.tour[${i}] = this.value; render()" style="flex: 1; padding: 8px; border: 2px solid #ddd; border-radius: 8px;">
+                                    <button class="btn" style="width: auto; padding: 8px 15px; background: #ff4444;" onclick="groupSchedule.tour.splice(${i}, 1); showAdminPanel(); render();">✕</button>
+                                </div>
+                            `).join('')}
+                            <button class="btn" style="width: 100%; padding: 10px; background: #4CAF50; margin-top: 10px;" onclick="groupSchedule.tour.push('18:00'); showAdminPanel(); render();">+ Добавить время</button>
+                        </div>
+                        <div>
+                            <h4 style="margin-bottom: 15px;">🎣 Рыбалка</h4>
+                            ${groupSchedule.fishing.map((time, i) => `
+                                <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+                                    <input type="time" value="${time}" onchange="groupSchedule.fishing[${i}] = this.value; render()" style="flex: 1; padding: 8px; border: 2px solid #ddd; border-radius: 8px;">
+                                    <button class="btn" style="width: auto; padding: 8px 15px; background: #ff4444;" onclick="groupSchedule.fishing.splice(${i}, 1); showAdminPanel(); render();">✕</button>
+                                </div>
+                            `).join('')}
+                            <button class="btn" style="width: 100%; padding: 10px; background: #4CAF50; margin-top: 10px;" onclick="groupSchedule.fishing.push('18:00'); showAdminPanel(); render();">+ Добавить время</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div style="background: #FFF9C4; padding: 25px; border-radius: 15px; margin-bottom: 30px;">
+                    <h3 style="color: #F57F17; font-size: 1.5rem; margin-bottom: 15px;">⭐ Управление отзывами</h3>
+                    <p style="color: #666; margin-bottom: 20px;">
+                        Отзывы ожидающие модерации: <strong>${reviews.filter(r => !r.approved).length}</strong> | 
+                        Опубликованные: <strong>${reviews.filter(r => r.approved).length}</strong>
+                    </p>
+                    ${reviews.length > 0 ? `
+                        <div style="max-height: 400px; overflow-y: auto;">
+                            ${reviews.map(r => `
+                                <div style="background: white; padding: 20px; border-radius: 10px; margin-bottom: 15px; border: 2px solid ${r.approved ? '#4CAF50' : '#FF9800'};">
+                                    <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 10px;">
+                                        <div style="flex: 1;">
+                                            <strong style="font-size: 1.1rem;">${r.name}</strong>
+                                            <div style="color: #FFB800; font-size: 1.2rem; margin: 5px 0;">
+                                                ${'⭐'.repeat(r.rating)}
+                                            </div>
+                                            <p style="color: #666; margin: 10px 0;">${r.text}</p>
+                                            <p style="color: #999; font-size: 0.85rem;">${new Date(r.date).toLocaleString('ru-RU')}</p>
+                                        </div>
+                                        <div style="display: flex; gap: 10px; margin-left: 15px;">
+                                            ${!r.approved ? `
+                                                <button class="btn" style="width: auto; padding: 8px 20px; background: #4CAF50;" onclick="approveReview(${r.id})">✓ Одобрить</button>
+                                            ` : `
+                                                <button class="btn" style="width: auto; padding: 8px 20px; background: #FF9800;" onclick="unapproveReview(${r.id})">↩ Снять</button>
+                                            `}
+                                            <button class="btn" style="width: auto; padding: 8px 20px; background: #ff4444;" onclick="deleteReview(${r.id})">🗑️</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    ` : `
+                        <div style="text-align: center; padding: 30px; background: white; border-radius: 10px;">
+                            <p style="color: #999;">Отзывов пока нет</p>
+                        </div>
+                    `}
+                </div>
+                
+                <button class="btn" style="width: auto; padding: 15px 40px; margin-bottom: 30px;" onclick="addYacht()">➕ Добавить яхту</button>
+                
+                <div id="adminYachtsList"></div>
+            `;
+            panel.classList.add('show');
+            renderAdminYachts();
+        }
+
+        function renderAdminYachts() {
+            const list = document.getElementById('adminYachtsList');
+            if (!list) return;
+            
+            list.innerHTML = yachts.map(y => `
+                <div class="yacht-item">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
+                        <h3 style="color: #FF6B9D; font-size: 1.6rem;">${y.name}</h3>
+                        <button class="btn" style="width: auto; padding: 10px 25px; background: #ff4444;" onclick="deleteYacht(${y.id})">🗑️ Удалить</button>
+                    </div>
+                    
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 15px;">
+                        <div class="form-group">
+                            <label>Название</label>
+                            <input type="text" value="${y.name}" onchange="updateYacht(${y.id}, 'name', this.value)">
+                        </div>
+                        <div class="form-group">
+                            <label>Категория</label>
+                            <select onchange="updateYacht(${y.id}, 'category', this.value)">
+                                <option value="boats" ${y.category === 'boats' ? 'selected' : ''}>🚤 КАТЕРА</option>
+                                <option value="sailing" ${y.category === 'sailing' ? 'selected' : ''}>⛵ ПАРУСНЫЕ ЯХТЫ</option>
+                                <option value="vip" ${y.category === 'vip' ? 'selected' : ''}>💎 VIP ЯХТЫ</option>
+                                <option value="jetski" ${y.category === 'jetski' ? 'selected' : ''}>🏍️ ГИДРОЦИКЛЫ</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Цена (₽/час)</label>
+                            <input type="text" value="${y.price}" onchange="updateYacht(${y.id}, 'price', this.value)">
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Описание</label>
+                        <input type="text" value="${y.description}" onchange="updateYacht(${y.id}, 'description', this.value)" style="width: 100%;">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Фото и видео (загружено: ${y.media?.length || 0}/50)</label>
+                        <div class="upload-area" onclick="document.getElementById('media-${y.id}').click()">
+                            <div style="font-size: 3rem;">📷</div>
+                            <p style="color: #FF6B9D; font-weight: bold; margin-top: 10px;">Нажмите для загрузки фото/видео</p>
+                            <p style="color: #999; font-size: 0.9rem; margin-top: 5px;">Можно загрузить до 50 файлов</p>
+                            <input type="file" id="media-${y.id}" multiple accept="image/*,video/*" style="display: none;" onchange="uploadMedia(${y.id}, event)">
+                        </div>
+                        ${y.media && y.media.length > 0 ? `
+                            <div class="media-grid">
+                                ${y.media.map((m, i) => `
+                                    <div class="media-item">
+                                        ${m.type === 'video' ? 
+                                            `<video src="${m.url}"></video>` : 
+                                            `<img src="${m.url}">`}
+                                        <button class="delete-media" onclick="deleteMedia(${y.id}, ${i})">✕</button>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updateLocation() {
+            document.getElementById('portNameDisplay').textContent = portName;
+            document.getElementById('portAddressDisplay').textContent = portAddress;
+            document.getElementById('portMapLinkDisplay').href = portMapLink;
+        }
+
+        function saveCredentials() {
+            if (!adminLogin || !adminPassword) {
+                alert('❌ Логин и пароль не могут быть пустыми!');
+                return;
+            }
+            
+            if (adminPassword.length < 6) {
+                alert('❌ Пароль должен быть не менее 6 символов!');
+                return;
+            }
+            
+            alert('✅ Учетные данные сохранены!\n\nНовый логин: ' + adminLogin + '\n\nИспользуйте их при следующем входе.');
+        }
+
+        function uploadHeroBackground(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                heroBackground = `url('${e.target.result}') center/cover no-repeat`;
+                render();
+                updateHeroPreview();
+                alert('Фон обложки загружен! / Hero background uploaded!');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function resetHeroToGradient() {
+            if (confirm('Вернуть градиент по умолчанию? / Reset to default gradient?')) {
+                heroBackground = 'linear-gradient(to bottom, #FF1493, #FFA07A)';
+                render();
+                updateHeroPreview();
+            }
+        }
+
+        function previewHero() {
+            const heroSection = document.getElementById('heroSection');
+            if (heroSection) {
+                heroSection.scrollIntoView({ behavior: 'smooth' });
+                setTimeout(() => {
+                    closeAdmin();
+                }, 500);
+            }
+        }
+
+        function updateHeroPreview() {
+            const preview = document.getElementById('heroPreview');
+            if (preview) {
+                preview.style.background = heroBackground;
+            }
+        }
+
+        function uploadMedia(yachtId, event) {
+            const yacht = yachts.find(y => y.id === yachtId);
+            if (!yacht.media) yacht.media = [];
+            
+            const remaining = 50 - yacht.media.length;
+            if (remaining <= 0) {
+                alert('Достигнут лимит 50 файлов / Limit of 50 files reached');
+                return;
+            }
+            
+            const files = Array.from(event.target.files).slice(0, remaining);
+            let loaded = 0;
+            
+            files.forEach(file => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    yacht.media.push({
+                        url: e.target.result,
+                        type: file.type.startsWith('video/') ? 'video' : 'image'
+                    });
+                    loaded++;
+                    if (loaded === files.length) {
+                        renderAdminYachts();
+                        render();
+                        alert(`Загружено ${files.length} файлов / Uploaded ${files.length} files`);
+                    }
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function deleteMedia(yachtId, index) {
+            if (confirm('Удалить этот файл? / Delete this file?')) {
+                const yacht = yachts.find(y => y.id === yachtId);
+                yacht.media.splice(index, 1);
+                renderAdminYachts();
+                render();
+            }
+        }
+
+        function updateYacht(id, field, value) {
+            const yacht = yachts.find(y => y.id === id);
+            if (yacht) {
+                yacht[field] = value;
+                render();
+            }
+        }
+
+        function deleteYacht(id) {
+            if (confirm('Удалить эту яхту? / Delete this yacht?')) {
+                yachts = yachts.filter(y => y.id !== id);
+                renderAdminYachts();
+                render();
+            }
+        }
+
+        function approveReview(id) {
+            const review = reviews.find(r => r.id === id);
+            if (review) {
+                review.approved = true;
+                showAdminPanel();
+                render();
+                alert('✅ Отзыв одобрен и опубликован!');
+            }
+        }
+
+        function unapproveReview(id) {
+            const review = reviews.find(r => r.id === id);
+            if (review) {
+                review.approved = false;
+                showAdminPanel();
+                render();
+                alert('↩ Отзыв снят с публикации');
+            }
+        }
+
+        function deleteReview(id) {
+            if (confirm('Удалить этот отзыв? / Delete this review?')) {
+                reviews = reviews.filter(r => r.id !== id);
+                showAdminPanel();
+                render();
+            }
+        }
+
+        function addYacht() {
+            const newId = Math.max(...yachts.map(y => y.id), 0) + 1;
+            yachts.push({
+                id: newId,
+                name: 'Новая яхта',
+                category: 'boats',
+                price: '30 000',
+                description: 'Описание яхты',
+                media: []
+            });
+            renderAdminYachts();
+            render();
+        }
+
+        function logout() {
+            isAdmin = false;
+            closeAdmin();
+        }
+
+        function closeAdmin() {
+            document.getElementById('adminPanel').classList.remove('show');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('show');
+        }
+
+        render();
+
+        window.onclick = function(e) {
+            if (e.target.className && e.target.className.includes('modal show')) {
+                e.target.classList.remove('show');
+            }
+        }
+    </script>
+</body>
+</html>
